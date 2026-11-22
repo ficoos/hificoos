@@ -95,13 +95,13 @@
 <div class="flex w-full p-2 max-lg:flex-col">
 	<div class="flex min-w-0 flex-1 flex-row items-center gap-2">
 		{#if current}
-			<div>
+			<div class="m-0 p-0 size-24 min-w-24">
 				<div class="tooltip tooltip-top tooltip-start">
 					<div class="tooltip-content">
 						<img alt={current.album_name} src={current.cover_art} />
 					</div>
 					<img
-						class="size-20 min-w-20 border border-accent"
+						class="size-24 min-w-24 border border-accent"
 						alt={current.album_name}
 						src={current.cover_art}
 					/>
