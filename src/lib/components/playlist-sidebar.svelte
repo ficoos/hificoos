@@ -46,18 +46,16 @@
 </script>
 
 <div class="flex h-1/1 flex-col">
-	<ul class="list grow overflow-y-auto rounded-box bg-base-100 shadow-md">
+	<ul class="list grow overflow-y-auto bg-base-100 shadow-md">
 		{#each $playQueue.queue as item, index (index)}
 			<li
 				draggable="true"
-				class="group list-row border p-1
+				class="group list-row rounded-sm border p-1 hover:brightness-150
 					{item.id === draggingItemId ? 'ms-5 ' : 'transition-[margin]'}
 					{index !== $playQueue.currentTrack && item.id === draggingItemId
 					? 'border-info'
-					: 'border-transparent'}
-					{index === $playQueue.currentTrack
-					? 'border-accent bg-accent-content hover:border-accent/70 hover:bg-accent-content/70'
-					: 'hover:bg-base-300'}"
+					: ''}
+					{index === $playQueue.currentTrack ? 'border-accent bg-accent/30' : 'border-transparent'}"
 				ondragstart={(e) => {
 					if (!(e.target instanceof HTMLLIElement)) {
 						return;
@@ -82,8 +80,13 @@
 					hoveredItemIndex = null; // prevents instant swap
 				}}
 			>
-				<div class="cursor-grab">
-					<img class="size-15" alt={item.album_name} src={item.cover_art} draggable="false" />
+				<div
+					class="size-15 cursor-grab bg-cover flex justify-center"
+					style={`background-image: url(${item.cover_art});`}
+				>
+					<!-- {#if index === $playQueue.currentTrack}
+						<Icon class="text-6xl animate-pulse">play_arrow</Icon>
+					{/if} -->
 				</div>
 				<div class="flex min-w-0 flex-col justify-center">
 					<div class="cursor-default truncate text-ellipsis">{item.title}</div>

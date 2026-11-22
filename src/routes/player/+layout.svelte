@@ -13,6 +13,6 @@
 		<PlaylistSidebar />
 	</aside>
 </div>
-<footer class="flex h-fit shrink-0 items-center bg-gray-800 px-4 text-xs text-white">
+<footer class="flex h-fit shrink-0 items-center bg-base px-4 text-xs">
 	<Player />
 </footer>
