@@ -51,11 +51,8 @@
 			<li
 				draggable="true"
 				class="group list-row rounded-sm border p-1 hover:brightness-150
-					{item.id === draggingItemId ? 'ms-5 ' : 'transition-[margin]'}
-					{index !== $playQueue.currentTrack && item.id === draggingItemId
-					? 'border-info'
-					: ''}
-					{index === $playQueue.currentTrack ? 'border-accent bg-accent/30' : 'border-transparent'}"
+					{index === $playQueue.currentTrack ? 'border-accent bg-accent/30' : 'border-transparent'}
+					{item.id === draggingItemId ? 'ms-5 opacity-70' : 'transition-[margin]'}"
 				ondragstart={(e) => {
 					if (!(e.target instanceof HTMLLIElement)) {
 						return;
