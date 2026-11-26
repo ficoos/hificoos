@@ -14,16 +14,19 @@ import sqlite3InitModule, {
 } from '@sqlite.org/sqlite-wasm';
 import {
 	Kysely,
+	OnConflictBuilder,
+	OnConflictUpdateBuilder,
 	sql,
 	SqliteAdapter,
 	SqliteIntrospector,
 	SqliteQueryCompiler,
 	type AbortableOperationOptions,
 	type CompiledQuery,
-	type ControlledTransaction,
 	type DatabaseConnection,
 	type Driver,
 	type InsertObject,
+	type OnConflictDatabase,
+	type OnConflictTables,
 	type QueryResult,
 	type TransactionSettings
 } from 'kysely';
@@ -196,7 +199,7 @@ export class DatabaseService implements Service {
 
 interface SyncState {
 	status: SyncUpdate;
-	transaction: ControlledTransaction<Database, []>;
+	transaction: Kysely<Database>;
 	nv: Client;
 	updateCallback: (update: SyncUpdate) => void;
 }
@@ -336,7 +339,6 @@ async function sync(
 	credentials: Credentials,
 	updateCallback: (msg: SyncUpdate) => void
 ) {
-	const txn = await db.startTransaction().execute();
 	const status: SyncUpdate = {
 		albumsSynced: 0,
 		artistsSynced: 0,
@@ -344,34 +346,29 @@ async function sync(
 		isDone: false
 	};
 	try {
+		const syncGen = Date.now();
 		updateCallback(status);
-
-		console.log('Cleaning songs');
-		await txn.deleteFrom('song').execute();
-		console.log('Cleaning albums');
-		await txn.deleteFrom('album').execute();
-		console.log('Cleaning artists');
-		await txn.deleteFrom('artist').execute();
 
 		const nv = new Client(import.meta.env.VITE_NAVIDROME_URL, credentials);
 
 		const state: SyncState = {
 			updateCallback,
-			transaction: txn,
+			transaction: db,
 			nv,
 			status
 		};
-		await syncArtists(state);
-		await syncAlbums(state);
-		await syncSongs(state);
-		await txn.commit().execute();
+		await syncArtists(state, syncGen);
+		await syncAlbums(state, syncGen);
+		await syncSongs(state, syncGen);
+		await db.deleteFrom('song').where('sync_gen', '!=', syncGen).execute();
+		await db.deleteFrom('album').where('sync_gen', '!=', syncGen).execute();
+		await db.deleteFrom('artist').where('sync_gen', '!=', syncGen).execute();
 		state.status.isDone = true;
 		state.updateCallback(state.status);
 	} catch (e) {
 		console.log(e);
 		status.error = `${e}`;
 		updateCallback(status);
-		await txn.rollback().execute();
 	}
 }
 
@@ -392,7 +389,10 @@ async function syncSearch3Field<T extends keyof SearchResult3, K extends keyof D
 	state: SyncState,
 	field: T,
 	table: K,
-	mapper: (item: ArrayItem<Exclude<SearchResult3[T], undefined>>) => InsertObject<Database, K>
+	mapper: (item: ArrayItem<Exclude<SearchResult3[T], undefined>>) => InsertObject<Database, K>,
+	conflictResolver: (
+		builder: OnConflictBuilder<Database, K>
+	) => OnConflictUpdateBuilder<OnConflictDatabase<Database, K>, OnConflictTables<K>>
 ) {
 	const BATCH_SIZE = 100;
 	let offset = 0;
@@ -414,7 +414,7 @@ async function syncSearch3Field<T extends keyof SearchResult3, K extends keyof D
 		}
 
 		const values = lst.map(mapper);
-		await state.transaction.insertInto(table).values(values).execute();
+		await state.transaction.insertInto(table).values(values).onConflict(conflictResolver).execute();
 
 		offset += values.length;
 		state.status[`${field}sSynced`] = offset;
@@ -422,50 +422,100 @@ async function syncSearch3Field<T extends keyof SearchResult3, K extends keyof D
 	}
 }
 
-async function syncArtists(state: SyncState) {
-	await syncSearch3Field(state, 'artist', 'artist', (item) => {
-		return {
-			id: item.id,
-			image_url: item.artistImageUrl,
-			name: item.name,
-			sort_name: item.sortName ?? item.name
-		};
-	});
+async function syncArtists(state: SyncState, syncGen: number) {
+	await syncSearch3Field(
+		state,
+		'artist',
+		'artist',
+		(item) => {
+			return {
+				id: item.id,
+				image_url: item.artistImageUrl,
+				name: item.name,
+				sort_name: item.sortName ?? item.name,
+				sync_gen: syncGen
+			};
+		},
+		(oc) =>
+			oc.column('id').doUpdateSet((eb) => ({
+				image_url: eb.ref('excluded.image_url'),
+				name: eb.ref('excluded.name'),
+				sort_name: eb.ref('excluded.sort_name'),
+				sync_gen: syncGen
+			}))
+	);
 }
 
-async function syncAlbums(state: SyncState) {
-	await syncSearch3Field(state, 'album', 'album', (item) => {
-		return {
-			id: item.id,
-			name: item.name,
-			sort_name: item.sortName ?? item.name,
-			year: item.year ?? 0,
-			display_artist: item.displayArtist,
-			cover_art: item.coverArt!,
-			created: new Date(item.created).getTime()
-		};
-	});
+async function syncAlbums(state: SyncState, syncGen: number) {
+	await syncSearch3Field(
+		state,
+		'album',
+		'album',
+		(item) => {
+			return {
+				id: item.id,
+				name: item.name,
+				sort_name: item.sortName ?? item.name,
+				year: item.year ?? 0,
+				display_artist: item.displayArtist,
+				cover_art: item.coverArt!,
+				created: new Date(item.created).getTime(),
+				sync_gen: syncGen
+			};
+		},
+		(oc) =>
+			oc.column('id').doUpdateSet((eb) => ({
+				cover_art: eb.ref('excluded.cover_art'),
+				created: eb.ref('excluded.created'),
+				display_artist: eb.ref('excluded.display_artist'),
+				name: eb.ref('excluded.name'),
+				sort_name: eb.ref('excluded.sort_name'),
+				year: eb.ref('excluded.year'),
+				sync_gen: syncGen
+			}))
+	);
 }
 
-async function syncSongs(state: SyncState) {
-	await syncSearch3Field(state, 'song', 'song', (item) => {
-		return {
-			id: item.id,
-			title: item.title,
-			album_id: item.albumId,
-			artist_id: item.artistId,
-			content_type: item.contentType,
-			disc_number: item.discNumber,
-			cover_art: item.coverArt!,
-			duration: item.duration,
-			rg_album_gain: item.replayGain?.albumGain ?? null,
-			rg_album_peak: item.replayGain?.albumPeak ?? null,
-			rg_track_gain: item.replayGain?.trackGain ?? null,
-			rg_track_peak: item.replayGain?.trackPeak ?? null,
-			suffix: item.suffix,
-			track: item.track
-		};
-	});
+async function syncSongs(state: SyncState, syncGen: number) {
+	await syncSearch3Field(
+		state,
+		'song',
+		'song',
+		(item) => {
+			return {
+				id: item.id,
+				title: item.title,
+				album_id: item.albumId,
+				artist_id: item.artistId,
+				content_type: item.contentType,
+				disc_number: item.discNumber,
+				cover_art: item.coverArt!,
+				duration: item.duration,
+				rg_album_gain: item.replayGain?.albumGain ?? null,
+				rg_album_peak: item.replayGain?.albumPeak ?? null,
+				rg_track_gain: item.replayGain?.trackGain ?? null,
+				rg_track_peak: item.replayGain?.trackPeak ?? null,
+				suffix: item.suffix,
+				track: item.track,
+				sync_gen: syncGen
+			};
+		},
+		(oc) =>
+			oc.column('id').doUpdateSet((eb) => ({
+				cover_art: eb.ref('excluded.cover_art'),
+				album_id: eb.ref('excluded.album_id'),
+				artist_id: eb.ref('excluded.artist_id'),
+				content_type: eb.ref('excluded.content_type'),
+				disc_number: eb.ref('excluded.disc_number'),
+				duration: eb.ref('excluded.duration'),
+				rg_album_gain: eb.ref('excluded.rg_album_gain'),
+				rg_album_peak: eb.ref('excluded.rg_album_peak'),
+				rg_track_gain: eb.ref('excluded.rg_track_gain'),
+				rg_track_peak: eb.ref('excluded.rg_track_peak'),
+				suffix: eb.ref('excluded.suffix'),
+				title: eb.ref('excluded.title'),
+				track: eb.ref('excluded.track'),
+				sync_gen: syncGen
+			}))
+	);
 }
-
-//initializeDatabaseWorker();

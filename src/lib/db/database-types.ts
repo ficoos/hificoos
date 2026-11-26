@@ -37,20 +37,21 @@ interface Table {
 	foreignKeys?: readonly ForeignKey[];
 }
 
+const SCHEMA_VERSION_TABLE = {
+	name: 'schema_version',
+	fields: {
+		version: { type: 'TEXT', isNullable: false, props: ['PRIMARY KEY'] }
+	}
+} as const;
+
 const ARTISTS_TABLE = {
 	name: 'artist',
 	fields: {
 		id: { type: 'TEXT', isNullable: false, props: ['PRIMARY KEY'] },
 		name: { type: 'TEXT', isNullable: false, props: [] },
 		image_url: { type: 'TEXT', isNullable: false, props: [] },
-		sort_name: { type: 'TEXT', isNullable: false, props: [] }
-	}
-} as const;
-
-const SCHEMA_VERSION_TABLE = {
-	name: 'schema_version',
-	fields: {
-		version: { type: 'TEXT', isNullable: false, props: ['PRIMARY KEY'] }
+		sort_name: { type: 'TEXT', isNullable: false, props: [] },
+		sync_gen: { type: 'INTEGER', isNullable: false, props: [] }
 	}
 } as const;
 
@@ -63,7 +64,8 @@ const ALBUMS_TABLE = {
 		display_artist: { type: 'TEXT', isNullable: false, props: [] },
 		year: { type: 'INTEGER', isNullable: true, props: [] },
 		cover_art: { type: 'TEXT', isNullable: false, props: [] },
-		created: { type: 'INTEGER', isNullable: false, props: [] }
+		created: { type: 'INTEGER', isNullable: false, props: [] },
+		sync_gen: { type: 'INTEGER', isNullable: false, props: [] }
 	}
 } as const;
 
@@ -83,7 +85,8 @@ const SONGS_TABLE = {
 		rg_track_gain: { type: 'REAL', isNullable: true, props: [] },
 		rg_album_gain: { type: 'REAL', isNullable: true, props: [] },
 		rg_track_peak: { type: 'REAL', isNullable: true, props: [] },
-		rg_album_peak: { type: 'REAL', isNullable: true, props: [] }
+		rg_album_peak: { type: 'REAL', isNullable: true, props: [] },
+		sync_gen: { type: 'INTEGER', isNullable: false, props: [] }
 	},
 	foreignKeys: [
 		{
@@ -165,9 +168,9 @@ export async function initializeDatabase(db: Kysely<Database>) {
 
 		// Drop all tables
 		const tables = await db.executeQuery(
-			sql<
-				{name: string}
-			>`SELECT name FROM sqlite_schema WHERE type ='table' AND name NOT LIKE 'sqlite_%';`.compile(
+			sql<{
+				name: string;
+			}>`SELECT name FROM sqlite_schema WHERE type ='table' AND name NOT LIKE 'sqlite_%';`.compile(
 				db
 			)
 		);
