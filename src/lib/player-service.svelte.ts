@@ -135,7 +135,9 @@ workerInstance.onmessage = (event: MessageEvent<PlayerEvent>) => {
 	console.log(event.data.type);
 	switch (event.data.type) {
 		case 'FILLED_BUFFER': {
-			console.assert(audioCtx);
+			if (!audioCtx) {
+				return;
+			}
 			filledBuffers.push(event.data);
 			queueAudioBuffer();
 			break;
@@ -448,9 +450,11 @@ function queueAudioBuffer() {
 
 	startEvent.onended = () => {
 		if (dataBuff.length == 0) {
+			console.log("STOP")
 			stop();
+		} else {
+			playerState.set(dataBuff.isBuffering ? PlayerState.Waiting : PlayerState.Playing);
 		}
-		playerState.set(dataBuff.isBuffering ? PlayerState.Waiting : PlayerState.Playing);
 		playerPosition.update((p) => {
 			p.position = dataBuff.offest / sampleRate;
 			p.base = start;
