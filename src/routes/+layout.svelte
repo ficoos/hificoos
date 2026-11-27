@@ -59,7 +59,7 @@
 		<div class="flex-none">
 			<!-- Start aligned content -->
 		</div>
-		<div class="lg:m-2 flex-0">
+		<div class="lg:m-2 flex-0 hidden-in-standalone">
 			<span class="lg:btn cursor-default lg:btn-ghost text-xl">
 				<img src={favicon} alt="app-icon" class="lg:size-5"/><span class="max-lg:hidden"> HiFiCoos</span>
 			</span>

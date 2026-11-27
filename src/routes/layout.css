@@ -2,3 +2,9 @@
 @plugin "daisyui" {
   themes: dark -prefersdark;
 }
+
+@media (display-mode: standalone) {
+  .hidden-in-standalone {
+    display: none;
+  }
+}
