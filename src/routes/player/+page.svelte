@@ -27,7 +27,7 @@
 				case 'random':
 					return AlbumsOrderBy.Random;
 				case 'random-artist-weighted':
-					return AlbumsOrderBy.RandomArtistWeighted
+					return AlbumsOrderBy.RandomArtistWeighted;
 			}
 
 			return AlbumsOrderBy.RecentlyAdded;
@@ -43,7 +43,7 @@
 				case AlbumsOrderBy.Random:
 					return 'random';
 				case AlbumsOrderBy.RandomArtistWeighted:
-					return 'random-artist-weighted'
+					return 'random-artist-weighted';
 				default:
 					return 'recently-added';
 			}
@@ -79,21 +79,23 @@
 </script>
 
 {#snippet header()}
-	<label class="select">
-		<span class="label">Sort by</span>
-		<select bind:value={$orderBy}>
-			<option value={AlbumsOrderBy.RecentlyAdded}>Recently added</option>
-			<option value={AlbumsOrderBy.ArtistYear}>Artist, Year</option>
-			<option value={AlbumsOrderBy.Title}>Title</option>
-			<option value={AlbumsOrderBy.Random}>Random</option>
-			<option value={AlbumsOrderBy.RandomArtistWeighted}>Random (One Album Per Artist)</option>
-		</select>
-	</label>
-	{#if $orderBy == AlbumsOrderBy.Random || $orderBy == AlbumsOrderBy.RandomArtistWeighted}
-		<button class="btn btn-outline" onclick={() => (forceRefreshTrigger = !forceRefreshTrigger)}>
-			Reshuffle
-		</button>
-	{/if}
+	<div class="flex gap-2">
+		<label class="select">
+			<span class="label">Sort by</span>
+			<select bind:value={$orderBy}>
+				<option value={AlbumsOrderBy.RecentlyAdded}>Recently added</option>
+				<option value={AlbumsOrderBy.ArtistYear}>Artist, Year</option>
+				<option value={AlbumsOrderBy.Title}>Title</option>
+				<option value={AlbumsOrderBy.Random}>Random</option>
+				<option value={AlbumsOrderBy.RandomArtistWeighted}>Random (One Album Per Artist)</option>
+			</select>
+		</label>
+		{#if $orderBy == AlbumsOrderBy.Random || $orderBy == AlbumsOrderBy.RandomArtistWeighted}
+			<button class="btn btn-outline" onclick={() => (forceRefreshTrigger = !forceRefreshTrigger)}>
+				Reshuffle
+			</button>
+		{/if}
+	</div>
 	<label class="input">
 		<Icon class="text-xl">Search</Icon>
 		<input
