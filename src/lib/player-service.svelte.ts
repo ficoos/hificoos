@@ -232,6 +232,10 @@ function swapPlayQueueItems(pq: PlayQueue, i: number, j: number) {
 }
 
 function seek(position: number) {
+	if (!audioCtx) {
+		return;
+	}
+
 	console.log(`SEEK: ${position}`);
 	workerInstance.postMessage({
 		type: 'SEEK',
@@ -242,7 +246,11 @@ function seek(position: number) {
 	firstValidBufferId = bufferId;
 	audioCtx?.close();
 	audioCtx = new window.AudioContext();
-	audioCtx.resume();
+	if (get(playerState) !== PlayerState.Paused) {
+		audioCtx.resume();
+	} else {
+		audioCtx.suspend();
+	}
 	playerPosition.update((pp) => {
 		pp.position = position;
 		pp.base = audioCtx?.currentTime || 0;
@@ -410,7 +418,9 @@ function queueAudioBuffer() {
 		// Using 0 will technically just play the chunk immidately but the next
 		// chunk will start too early (because techincally the first sample started late).
 		nextSampleTime = audioCtx!.currentTime;
-		playerState.set(PlayerState.Playing);
+		if (audioCtx?.state === 'running') {
+			playerState.set(PlayerState.Playing);
+		}
 	}
 	const start = nextSampleTime;
 	nextSampleTime = nextSampleTime + duration;
@@ -450,7 +460,6 @@ function queueAudioBuffer() {
 
 	startEvent.onended = () => {
 		if (dataBuff.length == 0) {
-			console.log("STOP")
 			stop();
 		} else {
 			playerState.set(dataBuff.isBuffering ? PlayerState.Waiting : PlayerState.Playing);
