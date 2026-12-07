@@ -57,13 +57,24 @@
 		{#snippet renderItem(row)}
 			<div class="flex flex-row">
 				{#each row as album, _index (album.id)}
-					<div class="group image-full rounded-none" style={`max-width: ${coverSize}px;`}>
-						<figure class="figure">
+					<div
+						class="group image-full rounded-none bg-cover bg-center bg-no-repeat"
+						style={`max-width: ${coverSize}px;`}
+					>
+						<figure class="figure backdrop-blur-xl">
 							<LazyImage
 								class="peer/lazy object-contain text-transparent filter-none"
 								style={`min-width:${coverSize}px;min-height:${coverSize}px;max-width:${coverSize}px;max-height:${coverSize}px`}
 								src={album.cover_art}
 								alt={album.name}
+								onload={(img, blob) => {
+									const parent = img.closest('.group') as HTMLDivElement;
+									if (!parent) {
+										return;
+									}
+
+									parent.style.backgroundImage = `url(${blob})`;
+								}}
 							/>
 						</figure>
 						<div

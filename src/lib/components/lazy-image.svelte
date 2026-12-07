@@ -10,6 +10,7 @@
 		class?: HTMLImgAttributes['class'];
 		style?: HTMLImgAttributes['style'];
 		crossorigin?: HTMLImgAttributes['crossorigin'];
+		onload?: (target: HTMLImageElement, blob: string) => void;
 	} = $props();
 
 	let rootElement: HTMLImageElement | undefined;
@@ -57,6 +58,9 @@
 				}
 				isLoaded = true;
 				realSrc = blob!;
+				if (props.onload) {
+					props.onload(rootElement, blob!);
+				}
 			});
 		}, 200);
 		observer.disconnect();
