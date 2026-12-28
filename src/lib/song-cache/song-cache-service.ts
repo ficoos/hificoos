@@ -174,6 +174,11 @@ export class SongCacheService implements Service {
 				throw new Error(`Empty body`);
 			}
 
+			const contentType = response.headers.get('Content-Type') || 'application/octet-stream';
+			if (contentType !== 'audio/ogg') {
+				throw new Error(`Unexpected content type '${contentType}`);
+			}
+
 			const cacheDir = await getSongCacheDirectoryHandle();
 			// Create this first! Otherwise we may end up in a problematic state.
 			// TOOD: Writeup some stuff at the top about how this works for posterity.
@@ -196,6 +201,9 @@ export class SongCacheService implements Service {
 						bytesWritten += value.length;
 					}
 					await w.close();
+					if (bytesWritten == 0) {
+						throw new Error('Recieved an empty file');
+					}
 				} catch (e) {
 					// Release the file before removing the partial download.
 					await w.abort().catch(() => {});
