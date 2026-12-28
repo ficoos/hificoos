@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getDAL, type AlbumItem } from '$lib/database.svelte';
-	import { currentTrack, playerControl } from '$lib/player-service.svelte';
+	import { playerControl, playQueue } from '$lib/player-service.svelte';
 	import { get } from 'svelte/store';
 	import SvelteVirtualList from '@humanspeak/svelte-virtual-list';
 	import LazyImage from './lazy-image.svelte';
@@ -24,7 +24,7 @@
 	}
 
 	async function queueAlbum(album: AlbumItem) {
-		playerControl.playlistInsert(await dal.albumSongs(album.id), get(currentTrack) + 1);
+		playerControl.playlistInsert(await dal.albumSongs(album.id), get(playQueue).currentTrack + 1);
 	}
 
 	async function appendAlbum(album: AlbumItem) {

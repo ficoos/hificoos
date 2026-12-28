@@ -15,8 +15,6 @@ import { setPinnedSongs, songCache } from './song-cache.svelte';
 import { client } from './navidrome-service.svelte';
 import { settings } from './settings.svelte';
 
-export const currentTrack: Writable<number> = localStorageStore('hificoos-current-track', 0);
-
 export interface PlayQueueItem extends SongItem {
 	availability: SongAvailability;
 }
